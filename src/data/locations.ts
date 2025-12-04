@@ -18,6 +18,7 @@ export interface WeatherData {
 }
 
 export const locations: Location[] = [
+  // Major Cities
   { id: 'delhi', name: 'New Delhi', state: 'Delhi', country: 'India', lat: 28.6139, lon: 77.209 },
   { id: 'mumbai', name: 'Mumbai', state: 'Maharashtra', country: 'India', lat: 19.076, lon: 72.8777 },
   { id: 'bangalore', name: 'Bangalore', state: 'Karnataka', country: 'India', lat: 12.9716, lon: 77.5946 },
@@ -28,22 +29,98 @@ export const locations: Location[] = [
   { id: 'jaipur', name: 'Jaipur', state: 'Rajasthan', country: 'India', lat: 26.9124, lon: 75.7873 },
   { id: 'lucknow', name: 'Lucknow', state: 'Uttar Pradesh', country: 'India', lat: 26.8467, lon: 80.9462 },
   { id: 'ahmedabad', name: 'Ahmedabad', state: 'Gujarat', country: 'India', lat: 23.0225, lon: 72.5714 },
+  
+  // North India
+  { id: 'chandigarh', name: 'Chandigarh', state: 'Chandigarh', country: 'India', lat: 30.7333, lon: 76.7794 },
+  { id: 'amritsar', name: 'Amritsar', state: 'Punjab', country: 'India', lat: 31.6340, lon: 74.8723 },
+  { id: 'ludhiana', name: 'Ludhiana', state: 'Punjab', country: 'India', lat: 30.9010, lon: 75.8573 },
+  { id: 'dehradun', name: 'Dehradun', state: 'Uttarakhand', country: 'India', lat: 30.3165, lon: 78.0322 },
+  { id: 'shimla', name: 'Shimla', state: 'Himachal Pradesh', country: 'India', lat: 31.1048, lon: 77.1734 },
+  { id: 'srinagar', name: 'Srinagar', state: 'Jammu & Kashmir', country: 'India', lat: 34.0837, lon: 74.7973 },
+  { id: 'jammu', name: 'Jammu', state: 'Jammu & Kashmir', country: 'India', lat: 32.7266, lon: 74.8570 },
+  
+  // West India
+  { id: 'surat', name: 'Surat', state: 'Gujarat', country: 'India', lat: 21.1702, lon: 72.8311 },
+  { id: 'vadodara', name: 'Vadodara', state: 'Gujarat', country: 'India', lat: 22.3072, lon: 73.1812 },
+  { id: 'rajkot', name: 'Rajkot', state: 'Gujarat', country: 'India', lat: 22.3039, lon: 70.8022 },
+  { id: 'nagpur', name: 'Nagpur', state: 'Maharashtra', country: 'India', lat: 21.1458, lon: 79.0882 },
+  { id: 'nashik', name: 'Nashik', state: 'Maharashtra', country: 'India', lat: 19.9975, lon: 73.7898 },
+  { id: 'aurangabad', name: 'Aurangabad', state: 'Maharashtra', country: 'India', lat: 19.8762, lon: 75.3433 },
+  { id: 'goa', name: 'Panaji (Goa)', state: 'Goa', country: 'India', lat: 15.4909, lon: 73.8278 },
+  
+  // South India
+  { id: 'kochi', name: 'Kochi', state: 'Kerala', country: 'India', lat: 9.9312, lon: 76.2673 },
+  { id: 'thiruvananthapuram', name: 'Thiruvananthapuram', state: 'Kerala', country: 'India', lat: 8.5241, lon: 76.9366 },
+  { id: 'coimbatore', name: 'Coimbatore', state: 'Tamil Nadu', country: 'India', lat: 11.0168, lon: 76.9558 },
+  { id: 'madurai', name: 'Madurai', state: 'Tamil Nadu', country: 'India', lat: 9.9252, lon: 78.1198 },
+  { id: 'mysore', name: 'Mysore', state: 'Karnataka', country: 'India', lat: 12.2958, lon: 76.6394 },
+  { id: 'mangalore', name: 'Mangalore', state: 'Karnataka', country: 'India', lat: 12.9141, lon: 74.8560 },
+  { id: 'visakhapatnam', name: 'Visakhapatnam', state: 'Andhra Pradesh', country: 'India', lat: 17.6868, lon: 83.2185 },
+  { id: 'vijayawada', name: 'Vijayawada', state: 'Andhra Pradesh', country: 'India', lat: 16.5062, lon: 80.6480 },
+  
+  // East India
+  { id: 'bhubaneswar', name: 'Bhubaneswar', state: 'Odisha', country: 'India', lat: 20.2961, lon: 85.8245 },
+  { id: 'patna', name: 'Patna', state: 'Bihar', country: 'India', lat: 25.5941, lon: 85.1376 },
+  { id: 'ranchi', name: 'Ranchi', state: 'Jharkhand', country: 'India', lat: 23.3441, lon: 85.3096 },
+  { id: 'guwahati', name: 'Guwahati', state: 'Assam', country: 'India', lat: 26.1445, lon: 91.7362 },
+  { id: 'imphal', name: 'Imphal', state: 'Manipur', country: 'India', lat: 24.8170, lon: 93.9368 },
+  { id: 'shillong', name: 'Shillong', state: 'Meghalaya', country: 'India', lat: 25.5788, lon: 91.8933 },
+  
+  // Central India
+  { id: 'bhopal', name: 'Bhopal', state: 'Madhya Pradesh', country: 'India', lat: 23.2599, lon: 77.4126 },
+  { id: 'indore', name: 'Indore', state: 'Madhya Pradesh', country: 'India', lat: 22.7196, lon: 75.8577 },
+  { id: 'raipur', name: 'Raipur', state: 'Chhattisgarh', country: 'India', lat: 21.2514, lon: 81.6296 },
+  { id: 'varanasi', name: 'Varanasi', state: 'Uttar Pradesh', country: 'India', lat: 25.3176, lon: 82.9739 },
+  { id: 'kanpur', name: 'Kanpur', state: 'Uttar Pradesh', country: 'India', lat: 26.4499, lon: 80.3319 },
+  { id: 'agra', name: 'Agra', state: 'Uttar Pradesh', country: 'India', lat: 27.1767, lon: 78.0081 },
+  
+  // Rajasthan
+  { id: 'jodhpur', name: 'Jodhpur', state: 'Rajasthan', country: 'India', lat: 26.2389, lon: 73.0243 },
+  { id: 'udaipur', name: 'Udaipur', state: 'Rajasthan', country: 'India', lat: 24.5854, lon: 73.7125 },
+  { id: 'bikaner', name: 'Bikaner', state: 'Rajasthan', country: 'India', lat: 28.0229, lon: 73.3119 },
+  { id: 'kota', name: 'Kota', state: 'Rajasthan', country: 'India', lat: 25.2138, lon: 75.8648 },
 ];
+
+// Weather images for GAN visualization
+export const weatherImages: Record<string, string> = {
+  sunny: 'https://images.unsplash.com/photo-1601297183305-6df142704ea2?w=400&h=300&fit=crop',
+  cloudy: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=400&h=300&fit=crop',
+  rainy: 'https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=400&h=300&fit=crop',
+  stormy: 'https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=400&h=300&fit=crop',
+  foggy: 'https://images.unsplash.com/photo-1487621167305-5d248087c724?w=400&h=300&fit=crop',
+};
 
 // Mock weather data for demo - will be replaced with real API/GAN predictions
 export const getMockWeatherData = (locationId: string): WeatherData => {
-  const weatherOptions: Record<string, WeatherData> = {
-    delhi: { temperature: 32, condition: 'Hot & Humid', humidity: 65, windSpeed: 12, rainfall: 0, forecast: 'Clear skies expected', icon: 'sunny' },
-    mumbai: { temperature: 29, condition: 'Partly Cloudy', humidity: 78, windSpeed: 18, rainfall: 5, forecast: 'Light showers possible', icon: 'cloudy' },
-    bangalore: { temperature: 25, condition: 'Pleasant', humidity: 55, windSpeed: 8, rainfall: 0, forecast: 'Comfortable weather', icon: 'sunny' },
-    chennai: { temperature: 34, condition: 'Hot & Sunny', humidity: 70, windSpeed: 15, rainfall: 0, forecast: 'High UV index', icon: 'sunny' },
-    hyderabad: { temperature: 30, condition: 'Warm', humidity: 60, windSpeed: 10, rainfall: 2, forecast: 'Mild conditions', icon: 'cloudy' },
-    kolkata: { temperature: 33, condition: 'Hot & Humid', humidity: 80, windSpeed: 14, rainfall: 15, forecast: 'Monsoon showers likely', icon: 'rainy' },
-    pune: { temperature: 27, condition: 'Moderate', humidity: 58, windSpeed: 9, rainfall: 3, forecast: 'Pleasant evening', icon: 'cloudy' },
-    jaipur: { temperature: 38, condition: 'Very Hot', humidity: 35, windSpeed: 20, rainfall: 0, forecast: 'Dust expected', icon: 'sunny' },
-    lucknow: { temperature: 35, condition: 'Hot', humidity: 55, windSpeed: 11, rainfall: 0, forecast: 'Clear weather', icon: 'sunny' },
-    ahmedabad: { temperature: 36, condition: 'Hot & Dry', humidity: 40, windSpeed: 16, rainfall: 0, forecast: 'Intense heat', icon: 'sunny' },
+  const weatherTypes: WeatherData['icon'][] = ['sunny', 'cloudy', 'rainy', 'stormy', 'foggy'];
+  const conditions = {
+    sunny: ['Hot & Sunny', 'Clear Skies', 'Warm & Pleasant', 'High UV Index'],
+    cloudy: ['Partly Cloudy', 'Overcast', 'Light Clouds', 'Mild Conditions'],
+    rainy: ['Light Rain', 'Monsoon Showers', 'Heavy Rainfall', 'Thunderstorms'],
+    stormy: ['Severe Storm', 'Heavy Thunderstorm', 'Cyclone Warning', 'Strong Winds'],
+    foggy: ['Dense Fog', 'Morning Mist', 'Low Visibility', 'Hazy Conditions'],
   };
 
-  return weatherOptions[locationId] || weatherOptions.delhi;
+  // Generate consistent weather for each location based on ID hash
+  const hash = locationId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const weatherType = weatherTypes[hash % weatherTypes.length];
+  const condition = conditions[weatherType][hash % conditions[weatherType].length];
+  
+  const baseTemp = {
+    sunny: 32,
+    cloudy: 27,
+    rainy: 24,
+    stormy: 22,
+    foggy: 18,
+  };
+
+  return {
+    temperature: baseTemp[weatherType] + (hash % 10) - 5,
+    condition,
+    humidity: 40 + (hash % 50),
+    windSpeed: 5 + (hash % 25),
+    rainfall: weatherType === 'rainy' || weatherType === 'stormy' ? 10 + (hash % 40) : 0,
+    forecast: `${condition} expected to continue`,
+    icon: weatherType,
+  };
 };
