@@ -1,7 +1,7 @@
 import { Brain, Cpu, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useState } from 'react';
-import { Location } from '@/data/locations';
+import { Location, getMockWeatherData, weatherImages } from '@/data/locations';
 
 interface GANPredictionProps {
   location: Location;
@@ -10,20 +10,27 @@ interface GANPredictionProps {
 const GANPrediction = ({ location }: GANPredictionProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [weatherType, setWeatherType] = useState<string | null>(null);
   const [discriminatorResult, setDiscriminatorResult] = useState<'verified' | 'rejected' | null>(null);
 
   const handleGenerate = () => {
     setIsGenerating(true);
     setDiscriminatorResult(null);
+    setGeneratedImage(null);
     
     // Simulate GAN generation process
     setTimeout(() => {
-      setIsGenerating(false);
-      // Placeholder - will show connection message
-      setGeneratedImage('placeholder');
-      // Random verification result for demo
-      setDiscriminatorResult(Math.random() > 0.3 ? 'verified' : 'rejected');
-    }, 2000);
+      const weather = getMockWeatherData(location.id);
+      const imageUrl = weatherImages[weather.icon];
+      setGeneratedImage(imageUrl);
+      setWeatherType(weather.condition);
+      
+      // Simulate discriminator verification
+      setTimeout(() => {
+        setIsGenerating(false);
+        setDiscriminatorResult(Math.random() > 0.3 ? 'verified' : 'rejected');
+      }, 1000);
+    }, 1500);
   };
 
   return (
@@ -59,23 +66,28 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
             </div>
             
             <div className="p-6">
-              <div className="aspect-video bg-muted/50 rounded-xl flex items-center justify-center border-2 border-dashed border-border overflow-hidden">
-                {isGenerating ? (
+              <div className="aspect-video bg-muted/50 rounded-xl flex items-center justify-center border-2 border-dashed border-border overflow-hidden relative">
+                {isGenerating && !generatedImage ? (
                   <div className="text-center">
                     <RefreshCw className="w-12 h-12 text-primary animate-spin mx-auto mb-3" />
                     <p className="text-sm text-muted-foreground">Generating weather prediction...</p>
                   </div>
                 ) : generatedImage ? (
-                  <div className="text-center p-6">
-                    <div className="w-full h-32 bg-gradient-to-br from-sky/30 via-background to-leaf/20 rounded-lg mb-4 flex items-center justify-center">
-                      <p className="text-sm text-muted-foreground">
-                        Generated weather image for<br />
-                        <span className="font-semibold text-foreground">{location.name}</span>
-                      </p>
+                  <div className="w-full h-full relative">
+                    <img 
+                      src={generatedImage} 
+                      alt={`Weather prediction for ${location.name}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+                      <p className="text-white font-semibold">{location.name}</p>
+                      <p className="text-white/80 text-sm">{weatherType}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Connect Python GAN backend to see real predictions
-                    </p>
+                    {isGenerating && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <RefreshCw className="w-8 h-8 text-white animate-spin" />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="text-center p-6">

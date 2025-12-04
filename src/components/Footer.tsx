@@ -1,4 +1,5 @@
 import { Cloud, Leaf, Github, Mail, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
@@ -47,24 +48,24 @@ const Footer = () => {
             <h4 className="font-display font-semibold mb-4">Resources</h4>
             <ul className="space-y-2">
               <li>
-                <a href="#" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
+                <Link to="/gan-documentation" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
                   GAN Documentation <ExternalLink className="w-3 h-3" />
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
+                <Link to="/dataset-info" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
                   Dataset Info <ExternalLink className="w-3 h-3" />
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
+                <Link to="/api-reference" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
                   API Reference <ExternalLink className="w-3 h-3" />
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
+                <Link to="/python-backend" className="text-muted-foreground/80 hover:text-background transition-colors flex items-center gap-1">
                   Python Backend <ExternalLink className="w-3 h-3" />
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
