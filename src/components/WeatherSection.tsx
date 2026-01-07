@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { locations, getMockWeatherData, getFarmingAdvisory, Location } from '@/data/locations';
+import { getMockWeatherData, getFarmingAdvisory, Location } from '@/data/locations';
 import LocationSelector from './LocationSelector';
 import WeatherCard from './WeatherCard';
 import { Sprout, Wheat, Leaf, Lightbulb } from 'lucide-react';
 
-const WeatherSection = () => {
-  const [selectedLocation, setSelectedLocation] = useState<Location>(locations[0]);
+interface WeatherSectionProps {
+  selectedLocation: Location;
+  onLocationChange: (location: Location) => void;
+}
+
+const WeatherSection = ({ selectedLocation, onLocationChange }: WeatherSectionProps) => {
   const weather = getMockWeatherData(selectedLocation.id);
   const farmingAdvisory = getFarmingAdvisory(selectedLocation);
 
@@ -31,7 +34,7 @@ const WeatherSection = () => {
           <div className="space-y-6">
             <LocationSelector 
               selectedLocation={selectedLocation}
-              onLocationChange={setSelectedLocation}
+              onLocationChange={onLocationChange}
             />
 
             {/* Farming tips based on weather */}
