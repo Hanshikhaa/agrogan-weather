@@ -1,7 +1,14 @@
 import { ArrowDown, Cloud, Sun, Droplets } from 'lucide-react';
 import { Button } from './ui/button';
+import { useNavigate } from 'react-router-dom';
 
 const HeroSection = () => {
+  const navigate = useNavigate();
+
+  const scrollToWeather = () => {
+    const weatherSection = document.getElementById('weather');
+    weatherSection?.scrollIntoView({ behavior: 'smooth' });
+  };
   return (
     <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
       {/* Animated Background */}
@@ -75,11 +82,11 @@ const HeroSection = () => {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up animation-delay-300">
-            <Button variant="hero" size="xl">
+            <Button variant="hero" size="xl" onClick={scrollToWeather}>
               <Sun className="w-5 h-5" />
               Explore Weather
             </Button>
-            <Button variant="glass" size="xl">
+            <Button variant="glass" size="xl" onClick={() => navigate('/gan-documentation')}>
               Learn About GAN
             </Button>
           </div>

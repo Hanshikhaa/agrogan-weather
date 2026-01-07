@@ -1,8 +1,10 @@
 import { Cloud, Leaf, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './ui/button';
+import { useNavigate } from 'react-router-dom';
 
 const Header = () => {
+  const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -43,8 +45,8 @@ const Header = () => {
 
           {/* CTA Button */}
           <div className="hidden md:block">
-            <Button variant="golden" size="sm">
-              Connect Backend
+            <Button variant="golden" size="sm" onClick={() => navigate('/python-backend')}>
+              Setup Backend
             </Button>
           </div>
 
@@ -65,8 +67,8 @@ const Header = () => {
               <a href="#weather" className="text-sm font-medium text-muted-foreground py-2">Weather</a>
               <a href="#prediction" className="text-sm font-medium text-muted-foreground py-2">GAN Prediction</a>
               <a href="#about" className="text-sm font-medium text-muted-foreground py-2">About</a>
-              <Button variant="golden" size="sm" className="mt-2">
-                Connect Backend
+              <Button variant="golden" size="sm" className="mt-2" onClick={() => navigate('/python-backend')}>
+                Setup Backend
               </Button>
             </div>
           </nav>
