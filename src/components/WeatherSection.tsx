@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { locations, getMockWeatherData, Location } from '@/data/locations';
+import { locations, getMockWeatherData, getFarmingAdvisory, Location } from '@/data/locations';
 import LocationSelector from './LocationSelector';
 import WeatherCard from './WeatherCard';
-import { Sprout, Wheat, Leaf } from 'lucide-react';
+import { Sprout, Wheat, Leaf, Lightbulb } from 'lucide-react';
 
 const WeatherSection = () => {
   const [selectedLocation, setSelectedLocation] = useState<Location>(locations[0]);
   const weather = getMockWeatherData(selectedLocation.id);
+  const farmingAdvisory = getFarmingAdvisory(selectedLocation);
 
   return (
     <section id="weather" className="py-20 bg-background">
@@ -72,7 +73,7 @@ const WeatherSection = () => {
                     <div>
                       <p className="font-medium text-foreground">Favorable Conditions</p>
                       <p className="text-sm text-muted-foreground">
-                        Good weather for fieldwork. Ideal for planting, spraying, or harvesting operations.
+                        {farmingAdvisory.advisory}
                       </p>
                     </div>
                   </div>
@@ -85,7 +86,19 @@ const WeatherSection = () => {
                   <div>
                     <p className="font-medium text-foreground">Crop Recommendation</p>
                     <p className="text-sm text-muted-foreground">
-                      Based on current conditions: Rice, Sugarcane, and Cotton are suitable for {selectedLocation.state}.
+                      Best suited for {selectedLocation.state}: {farmingAdvisory.crops.join(', ')}.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3 bg-leaf/10 rounded-lg">
+                  <div className="w-8 h-8 bg-leaf/20 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Lightbulb className="w-4 h-4 text-leaf" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">Best Practices</p>
+                    <p className="text-sm text-muted-foreground">
+                      {farmingAdvisory.bestPractices}
                     </p>
                   </div>
                 </div>
