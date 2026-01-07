@@ -1,7 +1,10 @@
-import { Brain, Cpu, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Brain, Cpu, RefreshCw, AlertCircle, CheckCircle2, Wifi, WifiOff } from 'lucide-react';
 import { Button } from './ui/button';
 import { useState } from 'react';
 import { Location, getMockWeatherData, weatherImages } from '@/data/locations';
+import weatherApi from '@/services/weatherApi';
+import useBackendStatus from '@/hooks/useBackendStatus';
+import { toast } from 'sonner';
 
 interface GANPredictionProps {
   location: Location;
@@ -12,25 +15,45 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [weatherType, setWeatherType] = useState<string | null>(null);
   const [discriminatorResult, setDiscriminatorResult] = useState<'verified' | 'rejected' | null>(null);
+  const [confidence, setConfidence] = useState<number | null>(null);
+  const { isConnected, isChecking } = useBackendStatus();
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true);
     setDiscriminatorResult(null);
     setGeneratedImage(null);
-    
-    // Simulate GAN generation process
-    setTimeout(() => {
-      const weather = getMockWeatherData(location.id);
-      const imageUrl = weatherImages[weather.icon];
-      setGeneratedImage(imageUrl);
-      setWeatherType(weather.condition);
-      
-      // Simulate discriminator verification
-      setTimeout(() => {
-        setIsGenerating(false);
-        setDiscriminatorResult(Math.random() > 0.3 ? 'verified' : 'rejected');
-      }, 1000);
-    }, 1500);
+    setConfidence(null);
+
+    if (isConnected) {
+      // Use real Flask API
+      try {
+        const response = await weatherApi.getPrediction(location.id);
+        setGeneratedImage(response.image);
+        setWeatherType(response.weather_type);
+        setConfidence(response.confidence);
+        setDiscriminatorResult(response.verified ? 'verified' : 'rejected');
+        toast.success('Prediction generated from Flask backend');
+      } catch (error) {
+        toast.error('Backend error - falling back to mock data');
+        fallbackToMock();
+      }
+    } else {
+      // Fallback to mock data
+      toast.info('Using mock data - Flask backend not connected');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      fallbackToMock();
+    }
+
+    setIsGenerating(false);
+  };
+
+  const fallbackToMock = () => {
+    const weather = getMockWeatherData(location.id);
+    const imageUrl = weatherImages[weather.icon];
+    setGeneratedImage(imageUrl);
+    setWeatherType(weather.condition);
+    setConfidence(Math.random() * 0.3 + 0.65);
+    setDiscriminatorResult(Math.random() > 0.3 ? 'verified' : 'rejected');
   };
 
   return (
@@ -53,14 +76,33 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
         <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
           {/* Generator */}
           <div className="bg-card rounded-2xl shadow-card border border-border/50 overflow-hidden">
-            <div className="p-6 border-b border-border/50">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-secondary/20 rounded-xl flex items-center justify-center">
-                  <Cpu className="w-6 h-6 text-secondary" />
+          <div className="p-6 border-b border-border/50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-secondary/20 rounded-xl flex items-center justify-center">
+                    <Cpu className="w-6 h-6 text-secondary" />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-xl font-semibold text-foreground">Generator</h3>
+                    <p className="text-sm text-muted-foreground">Creates synthetic weather images</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-xl font-semibold text-foreground">Generator</h3>
-                  <p className="text-sm text-muted-foreground">Creates synthetic weather images</p>
+                {/* Backend status indicator */}
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${
+                  isChecking 
+                    ? 'bg-muted text-muted-foreground' 
+                    : isConnected 
+                      ? 'bg-primary/10 text-primary' 
+                      : 'bg-destructive/10 text-destructive'
+                }`}>
+                  {isChecking ? (
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                  ) : isConnected ? (
+                    <Wifi className="w-3 h-3" />
+                  ) : (
+                    <WifiOff className="w-3 h-3" />
+                  )}
+                  {isChecking ? 'Checking...' : isConnected ? 'Flask Connected' : 'Using Mock Data'}
                 </div>
               </div>
             </div>
@@ -176,13 +218,13 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Confidence</p>
                     <p className="font-display text-lg font-semibold text-foreground">
-                      {discriminatorResult ? (discriminatorResult === 'verified' ? '94.2%' : '67.8%') : '—'}
+                      {confidence ? `${(confidence * 100).toFixed(1)}%` : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Iterations</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Source</p>
                     <p className="font-display text-lg font-semibold text-foreground">
-                      {discriminatorResult ? (discriminatorResult === 'verified' ? '1' : '3') : '—'}
+                      {discriminatorResult ? (isConnected ? 'Flask API' : 'Mock') : '—'}
                     </p>
                   </div>
                 </div>
