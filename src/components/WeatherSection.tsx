@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { getMockWeatherData, getFarmingAdvisory, Location } from '@/data/locations';
 import LocationSelector from './LocationSelector';
 import WeatherCard from './WeatherCard';
+import VoiceAssistant from './VoiceAssistant';
 import { Sprout, Wheat, Leaf, Lightbulb, Wind } from 'lucide-react';
 import GlassCard from './GlassCard';
 
@@ -204,6 +205,9 @@ const WeatherSection = ({ selectedLocation, onLocationChange }: WeatherSectionPr
             transition={{ type: "spring", stiffness: 300 }}
           >
             <WeatherCard weather={weather} locationName={selectedLocation.name} />
+            
+            {/* Voice Assistant for farmers */}
+            <VoiceAssistant weather={weather} locationName={selectedLocation.name} />
           </motion.div>
         </div>
       </motion.div>
