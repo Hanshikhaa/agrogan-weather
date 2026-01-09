@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Droplets, Sun, Thermometer, Sprout, Leaf, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Calendar, Droplets, Sun, Sprout, Leaf, Wheat, Carrot, Apple, Flower2 } from 'lucide-react';
 import { crops, months, isInPhase, Crop } from '@/data/crops';
 import GlassCard from './GlassCard';
-import { Button } from './ui/button';
 
 interface WeatherData {
   temperature: number;
@@ -16,10 +15,27 @@ interface CropCalendarProps {
   locationName?: string;
 }
 
+// Crop categories for organized navigation
+const cropCategories = [
+  { id: 'cereals', name: 'Cereals & Grains', icon: Wheat, cropIds: ['rice', 'wheat', 'maize'] },
+  { id: 'millets', name: 'Millets', icon: Wheat, cropIds: ['pearl-millet', 'finger-millet', 'sorghum', 'foxtail-millet'] },
+  { id: 'pulses', name: 'Pulses & Legumes', icon: Flower2, cropIds: ['chickpea', 'pigeon-pea', 'black-gram', 'green-gram', 'lentil', 'groundnut', 'soybean'] },
+  { id: 'vegetables', name: 'Vegetables', icon: Carrot, cropIds: ['tomato', 'onion', 'potato', 'chilli', 'brinjal', 'okra'] },
+  { id: 'fruits', name: 'Fruits', icon: Apple, cropIds: ['banana', 'mango', 'coconut', 'papaya'] },
+  { id: 'cash', name: 'Cash Crops', icon: Leaf, cropIds: ['sugarcane', 'cotton', 'mustard', 'sunflower', 'turmeric', 'ginger'] },
+];
+
 const CropCalendar = ({ weather, locationName }: CropCalendarProps) => {
+  const [selectedCategory, setSelectedCategory] = useState(cropCategories[0]);
   const [selectedCrop, setSelectedCrop] = useState<Crop>(crops[0]);
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
+
+  const getCropsInCategory = (categoryId: string) => {
+    const category = cropCategories.find(c => c.id === categoryId);
+    if (!category) return [];
+    return crops.filter(crop => category.cropIds.includes(crop.id));
+  };
 
   const getPhaseForMonth = (crop: Crop, month: number) => {
     if (isInPhase(month, crop.phases.planting.startMonth - 1, crop.phases.planting.endMonth - 1)) {
@@ -94,6 +110,8 @@ const CropCalendar = ({ weather, locationName }: CropCalendarProps) => {
     visible: { opacity: 1, y: 0 }
   };
 
+  const cropsInSelectedCategory = getCropsInCategory(selectedCategory.id);
+
   return (
     <section id="crop-calendar" className="py-20 relative overflow-hidden">
       {/* Background decorations */}
@@ -110,7 +128,7 @@ const CropCalendar = ({ weather, locationName }: CropCalendarProps) => {
         viewport={{ once: true, margin: "-100px" }}
       >
         {/* Section Header */}
-        <motion.div variants={itemVariants} className="text-center mb-12">
+        <motion.div variants={itemVariants} className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-4">
             <Calendar className="w-4 h-4" />
             <span className="text-sm font-medium">Crop Calendar</span>
@@ -119,30 +137,65 @@ const CropCalendar = ({ weather, locationName }: CropCalendarProps) => {
             Smart Farming Calendar
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Plan your farming activities with weather-aware crop scheduling. 
+            Plan your farming activities with weather-aware crop scheduling for 25+ crops. 
             {locationName && ` Optimized for ${locationName}.`}
           </p>
         </motion.div>
 
-        {/* Crop Selector */}
+        {/* Category Tabs */}
+        <motion.div variants={itemVariants} className="mb-6">
+          <div className="flex flex-wrap justify-center gap-2">
+            {cropCategories.map((category) => {
+              const IconComponent = category.icon;
+              return (
+                <motion.button
+                  key={category.id}
+                  onClick={() => {
+                    setSelectedCategory(category);
+                    const firstCrop = crops.find(c => category.cropIds.includes(c.id));
+                    if (firstCrop) setSelectedCrop(firstCrop);
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
+                    selectedCategory.id === category.id
+                      ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                      : 'bg-card/50 hover:bg-card text-foreground border border-border/50'
+                  }`}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <IconComponent className="w-4 h-4" />
+                  <span className="font-medium text-sm hidden sm:inline">{category.name}</span>
+                  <span className="font-medium text-sm sm:hidden">{category.name.split(' ')[0]}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Crop Selector within Category */}
         <motion.div variants={itemVariants} className="mb-8">
-          <div className="flex flex-wrap justify-center gap-3">
-            {crops.map((crop) => (
-              <motion.button
-                key={crop.id}
-                onClick={() => setSelectedCrop(crop)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-300 ${
-                  selectedCrop.id === crop.id
-                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-                    : 'bg-card/50 hover:bg-card text-foreground border border-border/50'
-                }`}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <span className="text-xl">{crop.icon}</span>
-                <span className="font-medium text-sm">{crop.name.split(' ')[0]}</span>
-              </motion.button>
-            ))}
+          <div className="flex flex-wrap justify-center gap-2">
+            <AnimatePresence mode="wait">
+              {cropsInSelectedCategory.map((crop) => (
+                <motion.button
+                  key={crop.id}
+                  onClick={() => setSelectedCrop(crop)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all duration-300 ${
+                    selectedCrop.id === crop.id
+                      ? 'bg-accent text-accent-foreground shadow-md'
+                      : 'bg-muted/50 hover:bg-muted text-foreground'
+                  }`}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <span className="text-lg">{crop.icon}</span>
+                  <span className="font-medium text-xs">{crop.name.split(' ')[0]}</span>
+                </motion.button>
+              ))}
+            </AnimatePresence>
           </div>
         </motion.div>
 
