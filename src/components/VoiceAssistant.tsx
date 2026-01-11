@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, VolumeX, Loader2, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,23 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState<Language>('english');
-  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  // Load available voices
+  useEffect(() => {
+    const loadVoices = () => {
+      const availableVoices = window.speechSynthesis.getVoices();
+      setVoices(availableVoices);
+    };
+
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, []);
 
   const generateWeatherText = (lang: Language): string => {
     if (lang === 'tamil') {
@@ -70,10 +86,45 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
     return advisories[condition] || 'Plan activities according to weather conditions.';
   };
 
+  const getVoiceForLanguage = (lang: Language): SpeechSynthesisVoice | null => {
+    if (lang === 'tamil') {
+      // Try to find a Tamil voice
+      const tamilVoice = voices.find(v => 
+        v.lang.includes('ta') || 
+        v.lang.includes('Tamil') ||
+        v.name.toLowerCase().includes('tamil')
+      );
+      if (tamilVoice) return tamilVoice;
+      
+      // Fallback to any Indian voice
+      const indianVoice = voices.find(v => 
+        v.lang.includes('hi-IN') || 
+        v.lang.includes('en-IN')
+      );
+      if (indianVoice) return indianVoice;
+    }
+    
+    // For English or fallback
+    const englishVoice = voices.find(v => 
+      v.lang.includes('en-US') || 
+      v.lang.includes('en-GB') ||
+      v.lang.includes('en-IN')
+    );
+    return englishVoice || voices[0] || null;
+  };
+
   const playWeatherReport = async () => {
-    if (isPlaying && audio) {
-      audio.pause();
-      audio.currentTime = 0;
+    // Check if speech synthesis is supported
+    if (!('speechSynthesis' in window)) {
+      toast.error(language === 'tamil' 
+        ? 'உங்கள் உலாவி குரல் வசதியை ஆதரிக்கவில்லை' 
+        : 'Your browser does not support speech synthesis'
+      );
+      return;
+    }
+
+    if (isPlaying) {
+      window.speechSynthesis.cancel();
       setIsPlaying(false);
       return;
     }
@@ -82,60 +133,73 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
     
     try {
       const text = generateWeatherText(language);
+      const utterance = new SpeechSynthesisUtterance(text);
       
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/text-to-speech`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({ text, language }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to generate speech');
+      // Set voice based on language
+      const voice = getVoiceForLanguage(language);
+      if (voice) {
+        utterance.voice = voice;
       }
-
-      const audioBlob = await response.blob();
-      const audioUrl = URL.createObjectURL(audioBlob);
-      const newAudio = new Audio(audioUrl);
       
-      newAudio.onended = () => {
-        setIsPlaying(false);
-        URL.revokeObjectURL(audioUrl);
+      // Configure speech parameters
+      utterance.lang = language === 'tamil' ? 'ta-IN' : 'en-US';
+      utterance.rate = 0.9; // Slightly slower for clarity
+      utterance.pitch = 1;
+      utterance.volume = 1;
+
+      utterance.onstart = () => {
+        setIsLoading(false);
+        setIsPlaying(true);
       };
 
-      newAudio.onerror = () => {
+      utterance.onend = () => {
         setIsPlaying(false);
-        toast.error('Error playing audio');
       };
 
-      setAudio(newAudio);
-      await newAudio.play();
-      setIsPlaying(true);
+      utterance.onerror = (event) => {
+        console.error('Speech synthesis error:', event);
+        setIsPlaying(false);
+        setIsLoading(false);
+        
+        // If Tamil voice not available, show helpful message
+        if (language === 'tamil' && event.error === 'not-allowed') {
+          toast.error('தமிழ் குரல் கிடைக்கவில்லை. ஆங்கிலத்தில் முயற்சிக்கவும்.');
+        } else {
+          toast.error(language === 'tamil' 
+            ? 'ஒலி உருவாக்கத்தில் பிழை' 
+            : 'Error generating speech'
+          );
+        }
+      };
+
+      utteranceRef.current = utterance;
+      window.speechSynthesis.speak(utterance);
+      
     } catch (error) {
       console.error('TTS error:', error);
+      setIsLoading(false);
       toast.error(language === 'tamil' 
         ? 'ஒலி உருவாக்கத்தில் பிழை' 
         : 'Error generating speech'
       );
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const toggleLanguage = () => {
-    if (isPlaying && audio) {
-      audio.pause();
+    if (isPlaying) {
+      window.speechSynthesis.cancel();
       setIsPlaying(false);
     }
     setLanguage(prev => prev === 'english' ? 'tamil' : 'english');
     toast.success(language === 'english' ? 'மொழி தமிழுக்கு மாற்றப்பட்டது' : 'Language changed to English');
   };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, []);
 
   return (
     <motion.div
