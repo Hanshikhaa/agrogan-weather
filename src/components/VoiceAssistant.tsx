@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, VolumeX, Loader2, Languages } from 'lucide-react';
+import { Volume2, VolumeX, Loader2, Languages, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WeatherData } from '@/data/locations';
 import { toast } from 'sonner';
@@ -18,24 +18,64 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
   const [language, setLanguage] = useState<Language>('english');
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [hasTamilVoice, setHasTamilVoice] = useState(false);
 
   // Load available voices
   useEffect(() => {
     const loadVoices = () => {
       const availableVoices = window.speechSynthesis.getVoices();
       setVoices(availableVoices);
+      
+      // Check if Tamil voice is available
+      const tamilVoiceAvailable = availableVoices.some(v => 
+        v.lang.startsWith('ta') || 
+        v.lang.includes('ta-') ||
+        v.name.toLowerCase().includes('tamil')
+      );
+      setHasTamilVoice(tamilVoiceAvailable);
+      
+      console.log('Available voices:', availableVoices.map(v => `${v.name} (${v.lang})`));
     };
 
     loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    
+    // Voices may load asynchronously
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    
+    // Some browsers need a small delay
+    setTimeout(loadVoices, 100);
 
     return () => {
-      window.speechSynthesis.onvoiceschanged = null;
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
     };
   }, []);
 
+  // Generate text in the transliterated/phonetic form for Tamil when native voice isn't available
+  const generateWeatherTextPhonetic = (): string => {
+    const conditionPhonetic: Record<string, string> = {
+      'Sunny': 'veyil',
+      'Partly Cloudy': 'oralavu megamoodam',
+      'Cloudy': 'megamoodam',
+      'Rainy': 'mazhai',
+      'Stormy': 'puyal',
+      'Foggy': 'moodupani',
+    };
+    
+    const condition = conditionPhonetic[weather.condition] || weather.condition;
+    
+    return `${locationName} il tharpothaya vaanilai nilavaram. Thatpaveppanilai ${weather.temperature} degree Celsius. Vaanilai ${condition}. Eerpadam ${weather.humidity} sathaveedam. Kaatrin vegam manikku ${weather.windSpeed} kilometre. Mazhaiyalavu ${weather.rainfall} millimetre.`;
+  };
+
   const generateWeatherText = (lang: Language): string => {
     if (lang === 'tamil') {
+      // If no Tamil voice available, use phonetic version that English voice can pronounce
+      if (!hasTamilVoice) {
+        return generateWeatherTextPhonetic();
+      }
       return `${locationName} இல் தற்போதைய வானிலை நிலவரம். தட்பவெப்பநிலை ${weather.temperature} டிகிரி செல்சியஸ். வானிலை ${getConditionInTamil(weather.condition)}. ஈரப்பதம் ${weather.humidity} சதவீதம். காற்றின் வேகம் மணிக்கு ${weather.windSpeed} கிலோமீட்டர். மழையளவு ${weather.rainfall} மில்லிமீட்டர். இன்றைய முன்னறிவிப்பு: ${getForecastInTamil(weather.forecast)}. விவசாயிகளுக்கான ஆலோசனை: ${getAdvisoryInTamil(weather.condition)}.`;
     }
     
@@ -87,30 +127,32 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
   };
 
   const getVoiceForLanguage = (lang: Language): SpeechSynthesisVoice | null => {
-    if (lang === 'tamil') {
+    if (voices.length === 0) return null;
+    
+    if (lang === 'tamil' && hasTamilVoice) {
       // Try to find a Tamil voice
       const tamilVoice = voices.find(v => 
-        v.lang.includes('ta') || 
-        v.lang.includes('Tamil') ||
+        v.lang.startsWith('ta') || 
+        v.lang.includes('ta-') ||
         v.name.toLowerCase().includes('tamil')
       );
       if (tamilVoice) return tamilVoice;
-      
-      // Fallback to any Indian voice
-      const indianVoice = voices.find(v => 
-        v.lang.includes('hi-IN') || 
-        v.lang.includes('en-IN')
-      );
-      if (indianVoice) return indianVoice;
     }
     
-    // For English or fallback
-    const englishVoice = voices.find(v => 
-      v.lang.includes('en-US') || 
-      v.lang.includes('en-GB') ||
-      v.lang.includes('en-IN')
+    // For Tamil without native voice, or for English, use Indian English voice
+    const indianEnglishVoice = voices.find(v => 
+      v.lang === 'en-IN' || 
+      v.name.toLowerCase().includes('india')
     );
-    return englishVoice || voices[0] || null;
+    if (indianEnglishVoice) return indianEnglishVoice;
+    
+    // Fallback to any English voice
+    const englishVoice = voices.find(v => 
+      v.lang.startsWith('en-')
+    );
+    if (englishVoice) return englishVoice;
+    
+    return voices[0] || null;
   };
 
   const playWeatherReport = async () => {
@@ -132,6 +174,9 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
     setIsLoading(true);
     
     try {
+      // Cancel any ongoing speech
+      window.speechSynthesis.cancel();
+      
       const text = generateWeatherText(language);
       const utterance = new SpeechSynthesisUtterance(text);
       
@@ -139,11 +184,21 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
       const voice = getVoiceForLanguage(language);
       if (voice) {
         utterance.voice = voice;
+        console.log('Using voice:', voice.name, voice.lang);
       }
       
       // Configure speech parameters
-      utterance.lang = language === 'tamil' ? 'ta-IN' : 'en-US';
-      utterance.rate = 0.9; // Slightly slower for clarity
+      // Use English lang code when using phonetic Tamil (so it pronounces correctly)
+      if (language === 'tamil' && !hasTamilVoice) {
+        utterance.lang = 'en-IN';
+        toast.info('Using phonetic Tamil (native Tamil voice not available)', {
+          duration: 3000
+        });
+      } else {
+        utterance.lang = language === 'tamil' ? 'ta-IN' : 'en-US';
+      }
+      
+      utterance.rate = 0.85; // Slightly slower for clarity
       utterance.pitch = 1;
       utterance.volume = 1;
 
@@ -157,14 +212,11 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
       };
 
       utterance.onerror = (event) => {
-        console.error('Speech synthesis error:', event);
+        console.error('Speech synthesis error:', event.error);
         setIsPlaying(false);
         setIsLoading(false);
         
-        // If Tamil voice not available, show helpful message
-        if (language === 'tamil' && event.error === 'not-allowed') {
-          toast.error('தமிழ் குரல் கிடைக்கவில்லை. ஆங்கிலத்தில் முயற்சிக்கவும்.');
-        } else {
+        if (event.error !== 'interrupted') {
           toast.error(language === 'tamil' 
             ? 'ஒலி உருவாக்கத்தில் பிழை' 
             : 'Error generating speech'
@@ -173,7 +225,11 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
       };
 
       utteranceRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
+      
+      // Small delay to ensure voice is loaded
+      setTimeout(() => {
+        window.speechSynthesis.speak(utterance);
+      }, 50);
       
     } catch (error) {
       console.error('TTS error:', error);
@@ -190,8 +246,14 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
       window.speechSynthesis.cancel();
       setIsPlaying(false);
     }
-    setLanguage(prev => prev === 'english' ? 'tamil' : 'english');
-    toast.success(language === 'english' ? 'மொழி தமிழுக்கு மாற்றப்பட்டது' : 'Language changed to English');
+    const newLang = language === 'english' ? 'tamil' : 'english';
+    setLanguage(newLang);
+    
+    if (newLang === 'tamil' && !hasTamilVoice) {
+      toast.success('தமிழ் (ஒலிபெயர்ப்பு முறை)', { duration: 2000 });
+    } else {
+      toast.success(language === 'english' ? 'மொழி தமிழுக்கு மாற்றப்பட்டது' : 'Language changed to English');
+    }
   };
 
   // Cleanup on unmount
@@ -227,6 +289,20 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
               </p>
             </div>
           </div>
+
+          {/* Tamil voice notice */}
+          {language === 'tamil' && !hasTamilVoice && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-amber-600 dark:text-amber-400">
+                Tamil voice not available on your device. Using phonetic pronunciation (sounds like Tamil in English).
+              </p>
+            </motion.div>
+          )}
 
           <div className="flex flex-wrap gap-3">
             {/* Language Toggle */}
