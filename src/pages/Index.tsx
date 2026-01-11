@@ -4,6 +4,7 @@ import HeroSection from '@/components/HeroSection';
 import WeatherSection from '@/components/WeatherSection';
 import GANPrediction from '@/components/GANPrediction';
 import CropCalendar from '@/components/CropCalendar';
+import PestDiseaseAlerts from '@/components/PestDiseaseAlerts';
 import Footer from '@/components/Footer';
 import { locations, Location, getMockWeatherData } from '@/data/locations';
 
@@ -19,6 +20,10 @@ const Index = () => {
         <WeatherSection 
           selectedLocation={selectedLocation}
           onLocationChange={setSelectedLocation}
+        />
+        <PestDiseaseAlerts 
+          weather={weather}
+          locationName={selectedLocation.name}
         />
         <CropCalendar 
           weather={weather}
