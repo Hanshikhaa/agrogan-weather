@@ -22,6 +22,7 @@ const Index = () => {
           onLocationChange={setSelectedLocation}
         />
         <PestDiseaseAlerts 
+          key={selectedLocation.id}
           weather={weather}
           locationName={selectedLocation.name}
         />
