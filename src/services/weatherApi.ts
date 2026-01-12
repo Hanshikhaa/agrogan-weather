@@ -1,7 +1,7 @@
 import { WeatherData } from '@/data/locations';
 
-// Configure your Flask backend URL here
-const API_BASE_URL = import.meta.env.VITE_FLASK_API_URL || 'http://localhost:5000';
+// Use Supabase Edge Function as backend
+const API_BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/weather-api`;
 
 export interface PredictionResponse {
   success: boolean;
