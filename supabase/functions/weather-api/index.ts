@@ -102,7 +102,11 @@ function generateMockWeatherImage(weatherType: number): string {
     ['#DCDCDC', '#F5F5F5'], // Foggy
   ];
   
+  const labels = ['SUN', 'CLOUD', 'RAIN', 'STORM', 'FOG'];
+  
   const [c1, c2] = colors[weatherType] || colors[0];
+  const label = labels[weatherType] || labels[0];
+  
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <defs>
       <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -111,7 +115,7 @@ function generateMockWeatherImage(weatherType: number): string {
       </linearGradient>
     </defs>
     <rect width="256" height="256" fill="url(#grad)"/>
-    <text x="128" y="128" text-anchor="middle" fill="white" font-size="20">${['☀️', '☁️', '🌧️', '⛈️', '🌫️'][weatherType]}</text>
+    <text x="128" y="128" text-anchor="middle" fill="white" font-size="24" font-weight="bold">${label}</text>
   </svg>`;
   
   return `data:image/svg+xml;base64,${btoa(svg)}`;
