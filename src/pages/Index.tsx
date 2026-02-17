@@ -34,7 +34,7 @@ const Index = () => {
         />
         <GANPrediction location={selectedLocation} />
         <CropDoctor />
-        <MarketPriceTracker />
+        <MarketPriceTracker locationState={selectedLocation.state} />
       </main>
       <Footer />
     </div>
