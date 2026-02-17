@@ -1,14 +1,23 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, Minus, Search, IndianRupee, BarChart3 } from 'lucide-react';
 import { getMarketPrices, getPriceHistory, getStates, getUniqueCrops, CropPrice } from '@/data/marketPrices';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-const MarketPriceTracker = () => {
-  const [selectedState, setSelectedState] = useState('');
+interface MarketPriceTrackerProps {
+  locationState?: string;
+}
+
+const MarketPriceTracker = ({ locationState }: MarketPriceTrackerProps) => {
+  const [selectedState, setSelectedState] = useState(locationState || '');
   const [selectedCrop, setSelectedCrop] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [chartCrop, setChartCrop] = useState('Rice');
+
+
+  useEffect(() => {
+    if (locationState) setSelectedState(locationState);
+  }, [locationState]);
 
   const states = getStates();
   const uniqueCrops = getUniqueCrops();
