@@ -101,41 +101,6 @@ const AnimatedBackground = () => {
         }} />
       </div>
       
-      {/* Animated wheat field with more depth */}
-      <div className="absolute bottom-0 left-0 right-0 h-56">
-        <div className="relative w-full h-full overflow-hidden">
-          {[...Array(40)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute bottom-0"
-              style={{
-                left: `${(i / 40) * 100}%`,
-                height: `${50 + Math.random() * 50}%`,
-                zIndex: Math.random() > 0.5 ? 1 : 0,
-              }}
-              animate={{
-                rotate: [-3, 3, -3],
-              }}
-              transition={{
-                duration: 2 + Math.random() * 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: i * 0.05,
-              }}
-            >
-              <div className="w-1.5 h-full bg-gradient-to-t from-earth via-wheat to-wheat/90 rounded-full shadow-sm" />
-              <motion.div 
-                className="absolute top-0 -translate-y-2 -translate-x-1"
-                animate={{ rotate: [-5, 5, -5] }}
-                transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.03 }}
-              >
-                <div className="w-4 h-7 bg-gradient-to-t from-wheat to-secondary/80 rounded-full rotate-12 shadow-sm" />
-              </motion.div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
       {/* Floating orbs for depth */}
       <motion.div
         className="absolute top-1/3 left-[10%] w-64 h-64 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-3xl"
