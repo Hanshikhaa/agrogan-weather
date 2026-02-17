@@ -5,6 +5,8 @@ import WeatherSection from '@/components/WeatherSection';
 import GANPrediction from '@/components/GANPrediction';
 import CropCalendar from '@/components/CropCalendar';
 import PestDiseaseAlerts from '@/components/PestDiseaseAlerts';
+import CropDoctor from '@/components/CropDoctor';
+import MarketPriceTracker from '@/components/MarketPriceTracker';
 import Footer from '@/components/Footer';
 import { locations, Location, getMockWeatherData } from '@/data/locations';
 
@@ -31,6 +33,8 @@ const Index = () => {
           locationName={selectedLocation.name}
         />
         <GANPrediction location={selectedLocation} />
+        <CropDoctor />
+        <MarketPriceTracker />
       </main>
       <Footer />
     </div>
