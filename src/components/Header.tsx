@@ -80,23 +80,6 @@ const Header = () => {
                 ))}
               </nav>
 
-              {/* CTA Button */}
-              <motion.div 
-                className="hidden md:block"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4 }}
-              >
-                <Button 
-                  variant="golden" 
-                  size="sm" 
-                  onClick={() => navigate('/python-backend')}
-                  className="group"
-                >
-                  <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-                  Setup Backend
-                </Button>
-              </motion.div>
 
               {/* Mobile Menu Toggle */}
               <motion.button
@@ -132,18 +115,6 @@ const Header = () => {
                         {item.label}
                       </motion.a>
                     ))}
-                    <Button 
-                      variant="golden" 
-                      size="sm" 
-                      className="mt-2"
-                      onClick={() => {
-                        navigate('/python-backend');
-                        setIsMenuOpen(false);
-                      }}
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      Setup Backend
-                    </Button>
                   </div>
                 </motion.nav>
               )}
