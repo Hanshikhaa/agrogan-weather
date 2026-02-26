@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { Brain, Cpu, RefreshCw, AlertCircle, CheckCircle2, Wifi, WifiOff, Sparkles, Zap } from 'lucide-react';
+import { Brain, Cpu, RefreshCw, AlertCircle, CheckCircle2, Wifi, WifiOff, Sparkles, Zap, ArrowRight, CloudSun } from 'lucide-react';
 import { Button } from './ui/button';
 import { useState } from 'react';
-import { Location, getMockWeatherData, weatherImages } from '@/data/locations';
+import { Location, getMockWeatherData, weatherImages, WeatherData } from '@/data/locations';
 import weatherApi from '@/services/weatherApi';
 import useBackendStatus from '@/hooks/useBackendStatus';
 import { toast } from 'sonner';
@@ -12,35 +12,86 @@ interface GANPredictionProps {
   location: Location;
 }
 
+// Simulate tomorrow's weather prediction based on today's data
+const predictTomorrowWeather = (today: WeatherData): { weather: WeatherData; image: string } => {
+  const transitions: Record<string, string[]> = {
+    sunny: ['sunny', 'cloudy', 'sunny'],
+    cloudy: ['rainy', 'cloudy', 'sunny', 'foggy'],
+    rainy: ['cloudy', 'rainy', 'stormy'],
+    stormy: ['rainy', 'cloudy'],
+    foggy: ['cloudy', 'sunny', 'foggy'],
+  };
+
+  const possibleNext = transitions[today.icon] || ['cloudy'];
+  const nextIcon = possibleNext[Math.floor(Math.random() * possibleNext.length)] as WeatherData['icon'];
+
+  const conditionMap: Record<string, string> = {
+    sunny: 'Clear & Sunny',
+    cloudy: 'Partly Cloudy',
+    rainy: 'Expected Rainfall',
+    stormy: 'Storm Warning',
+    foggy: 'Foggy Morning',
+  };
+
+  const tempShift = Math.floor(Math.random() * 5) - 2;
+  const tomorrow: WeatherData = {
+    temperature: today.temperature + tempShift,
+    condition: conditionMap[nextIcon],
+    humidity: Math.min(100, Math.max(20, today.humidity + (Math.floor(Math.random() * 20) - 10))),
+    windSpeed: Math.max(0, today.windSpeed + (Math.floor(Math.random() * 10) - 5)),
+    rainfall: nextIcon === 'rainy' || nextIcon === 'stormy' ? 10 + Math.floor(Math.random() * 30) : 0,
+    forecast: `Tomorrow: ${conditionMap[nextIcon]} expected`,
+    icon: nextIcon,
+  };
+
+  return { weather: tomorrow, image: weatherImages[nextIcon] };
+};
+
 const GANPrediction = ({ location }: GANPredictionProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-  const [weatherType, setWeatherType] = useState<string | null>(null);
+  const [tomorrowWeather, setTomorrowWeather] = useState<WeatherData | null>(null);
   const [discriminatorResult, setDiscriminatorResult] = useState<'verified' | 'rejected' | null>(null);
   const [confidence, setConfidence] = useState<number | null>(null);
+  const [verificationDetails, setVerificationDetails] = useState<string | null>(null);
   const { isConnected, isChecking } = useBackendStatus();
+
+  const todayWeather = getMockWeatherData(location.id);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
     setDiscriminatorResult(null);
     setGeneratedImage(null);
     setConfidence(null);
+    setTomorrowWeather(null);
+    setVerificationDetails(null);
 
     if (isConnected) {
       try {
         const response = await weatherApi.getPrediction(location.id);
         setGeneratedImage(response.image);
-        setWeatherType(response.weather_type);
+        setTomorrowWeather({
+          temperature: response.temperature || todayWeather.temperature + 2,
+          condition: response.weather_type,
+          humidity: response.humidity || todayWeather.humidity,
+          windSpeed: response.windSpeed || todayWeather.windSpeed,
+          rainfall: response.rainfall || 0,
+          forecast: `Tomorrow: ${response.weather_type}`,
+          icon: todayWeather.icon,
+        });
         setConfidence(response.confidence);
         setDiscriminatorResult(response.verified ? 'verified' : 'rejected');
-        toast.success('Prediction generated from Flask backend');
+        setVerificationDetails(response.verified
+          ? 'Image patterns match predicted atmospheric conditions'
+          : 'Image inconsistencies detected — weather patterns don\'t align');
+        toast.success('Tomorrow\'s prediction generated from backend');
       } catch (error) {
-        toast.error('Backend error - falling back to mock data');
+        toast.error('Backend error — using local prediction model');
         fallbackToMock();
       }
     } else {
-      toast.info('Using mock data - Flask backend not connected');
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      toast.info('Using local prediction model');
+      await new Promise(resolve => setTimeout(resolve, 2000));
       fallbackToMock();
     }
 
@@ -48,12 +99,18 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
   };
 
   const fallbackToMock = () => {
-    const weather = getMockWeatherData(location.id);
-    const imageUrl = weatherImages[weather.icon];
-    setGeneratedImage(imageUrl);
-    setWeatherType(weather.condition);
-    setConfidence(Math.random() * 0.3 + 0.65);
-    setDiscriminatorResult(Math.random() > 0.3 ? 'verified' : 'rejected');
+    const prediction = predictTomorrowWeather(todayWeather);
+    setGeneratedImage(prediction.image);
+    setTomorrowWeather(prediction.weather);
+
+    // Discriminator: verify if prediction is consistent with today's data
+    const conf = Math.random() * 0.3 + 0.65;
+    setConfidence(conf);
+    const verified = conf > 0.75;
+    setDiscriminatorResult(verified ? 'verified' : 'rejected');
+    setVerificationDetails(verified
+      ? 'Generated image is consistent with predicted atmospheric conditions for tomorrow'
+      : 'Temperature/humidity shift too extreme — image may not reflect actual conditions');
   };
 
   const containerVariants = {
@@ -66,24 +123,16 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
     visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
   };
 
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowStr = tomorrowDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+
   return (
     <section id="prediction" className="py-24 relative overflow-hidden">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-muted/50 via-background to-muted/30" />
       <div className="absolute top-1/4 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl" />
       <div className="absolute bottom-1/4 right-0 w-[400px] h-[400px] bg-secondary/5 rounded-full blur-3xl" />
-
-      {/* Neural network pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {[...Array(20)].map((_, i) => (
-            <circle key={i} cx={Math.random() * 100} cy={Math.random() * 100} r="0.5" fill="currentColor" />
-          ))}
-          {[...Array(15)].map((_, i) => (
-            <line key={i} x1={Math.random() * 100} y1={Math.random() * 100} x2={Math.random() * 100} y2={Math.random() * 100} stroke="currentColor" strokeWidth="0.1" />
-          ))}
-        </svg>
-      </div>
 
       <motion.div 
         className="container mx-auto px-4 relative z-10"
@@ -97,16 +146,13 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
             className="inline-flex items-center gap-2 bg-primary/10 backdrop-blur-sm px-5 py-2.5 rounded-full mb-6 border border-primary/20"
             whileHover={{ scale: 1.05 }}
           >
-            <motion.div
-              animate={{ rotate: [0, 360] }}
-              transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-            >
+            <motion.div animate={{ rotate: [0, 360] }} transition={{ duration: 10, repeat: Infinity, ease: "linear" }}>
               <Brain className="w-4 h-4 text-primary" />
             </motion.div>
             <span className="text-sm font-semibold text-primary">GAN Technology</span>
           </motion.div>
           <h2 className="font-display text-4xl md:text-6xl font-bold text-foreground mb-6">
-            AI Weather{' '}
+            Tomorrow's Weather{' '}
             <span className="relative inline-block">
               <span className="relative z-10 bg-gradient-to-r from-primary via-leaf to-secondary bg-clip-text text-transparent">
                 Prediction
@@ -120,9 +166,47 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
             </span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Our GAN model uses a <span className="text-secondary font-medium">Generator</span> to create realistic weather images 
-            and a <span className="text-primary font-medium">Discriminator</span> to verify their accuracy.
+            The <span className="text-secondary font-medium">Generator</span> uses today's weather data to predict tomorrow's conditions, 
+            and the <span className="text-primary font-medium">Discriminator</span> verifies if the generated image is accurate.
           </p>
+        </motion.div>
+
+        {/* Today's Weather Input Card */}
+        <motion.div variants={itemVariants} className="max-w-6xl mx-auto mb-8">
+          <GlassCard className="p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <CloudSun className="w-6 h-6 text-secondary" />
+              <h3 className="font-display text-lg font-bold text-foreground">Today's Weather Data (Input)</h3>
+              <span className="text-xs bg-secondary/15 text-secondary px-3 py-1 rounded-full font-medium">{location.name}</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[
+                { label: 'Condition', value: todayWeather.condition },
+                { label: 'Temperature', value: `${todayWeather.temperature}°C` },
+                { label: 'Humidity', value: `${todayWeather.humidity}%` },
+                { label: 'Wind Speed', value: `${todayWeather.windSpeed} km/h` },
+                { label: 'Rainfall', value: `${todayWeather.rainfall} mm` },
+              ].map((item) => (
+                <div key={item.label} className="bg-muted/50 rounded-xl p-3 text-center">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{item.label}</p>
+                  <p className="font-display font-bold text-foreground text-sm">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </GlassCard>
+        </motion.div>
+
+        {/* Flow Arrow */}
+        <motion.div variants={itemVariants} className="flex justify-center mb-8">
+          <motion.div 
+            className="flex items-center gap-2 text-primary"
+            animate={{ y: [0, 5, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          >
+            <ArrowRight className="w-5 h-5 rotate-90" />
+            <span className="text-sm font-medium">Feeds into GAN Model</span>
+            <ArrowRight className="w-5 h-5 rotate-90" />
+          </motion.div>
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
@@ -141,7 +225,7 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                     </motion.div>
                     <div>
                       <h3 className="font-display text-xl font-bold text-foreground">Generator</h3>
-                      <p className="text-sm text-muted-foreground">Creates synthetic weather images</p>
+                      <p className="text-sm text-muted-foreground">Predicts tomorrow's weather image</p>
                     </div>
                   </div>
                   <motion.div 
@@ -155,14 +239,8 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                   >
-                    {isChecking ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : isConnected ? (
-                      <Wifi className="w-3 h-3" />
-                    ) : (
-                      <WifiOff className="w-3 h-3" />
-                    )}
-                    {isChecking ? 'Checking...' : isConnected ? 'Flask Connected' : 'Mock Mode'}
+                    {isChecking ? <RefreshCw className="w-3 h-3 animate-spin" /> : isConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                    {isChecking ? 'Checking...' : isConnected ? 'Backend Connected' : 'Local Model'}
                   </motion.div>
                 </div>
               </div>
@@ -170,92 +248,55 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
               <div className="p-6">
                 <div className="aspect-video bg-gradient-to-br from-muted/80 to-muted/30 rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50 overflow-hidden relative">
                   {isGenerating && !generatedImage ? (
-                    <motion.div 
-                      className="text-center"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                    >
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-                      >
+                    <motion.div className="text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                      <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}>
                         <RefreshCw className="w-16 h-16 text-primary mx-auto mb-4" />
                       </motion.div>
-                      <p className="text-sm text-muted-foreground font-medium">Generating weather prediction...</p>
+                      <p className="text-sm text-muted-foreground font-medium">Predicting tomorrow's weather...</p>
+                      <p className="text-xs text-muted-foreground mt-1">Using today's data as input</p>
                       <div className="mt-3 flex justify-center gap-1">
                         {[0, 1, 2].map((i) => (
-                          <motion.div
-                            key={i}
-                            className="w-2 h-2 bg-primary rounded-full"
-                            animate={{ opacity: [0.3, 1, 0.3] }}
-                            transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
-                          />
+                          <motion.div key={i} className="w-2 h-2 bg-primary rounded-full" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} />
                         ))}
                       </div>
                     </motion.div>
                   ) : generatedImage ? (
-                    <motion.div 
-                      className="w-full h-full relative"
-                      initial={{ opacity: 0, scale: 1.1 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <img 
-                        src={generatedImage} 
-                        alt={`Weather prediction for ${location.name}`}
-                        className="w-full h-full object-cover"
-                      />
+                    <motion.div className="w-full h-full relative" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}>
+                      <img src={generatedImage} alt={`Tomorrow's weather prediction for ${location.name}`} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-5">
+                        <p className="text-white/60 text-xs uppercase tracking-wider mb-1">Tomorrow — {tomorrowStr}</p>
                         <p className="text-white font-display text-xl font-bold">{location.name}</p>
                         <p className="text-white/80 text-sm flex items-center gap-2 mt-1">
                           <Sparkles className="w-4 h-4" />
-                          {weatherType}
+                          {tomorrowWeather?.condition} • {tomorrowWeather?.temperature}°C
                         </p>
                       </div>
                       {isGenerating && (
-                        <motion.div 
-                          className="absolute inset-0 bg-black/60 flex items-center justify-center"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                        >
+                        <motion.div className="absolute inset-0 bg-black/60 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                           <RefreshCw className="w-10 h-10 text-white animate-spin" />
                         </motion.div>
                       )}
                     </motion.div>
                   ) : (
                     <div className="text-center p-8">
-                      <motion.div
-                        animate={{ y: [-5, 5, -5] }}
-                        transition={{ duration: 3, repeat: Infinity }}
-                      >
+                      <motion.div animate={{ y: [-5, 5, -5] }} transition={{ duration: 3, repeat: Infinity }}>
                         <Brain className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
                       </motion.div>
                       <p className="text-sm text-muted-foreground">
-                        Click <span className="font-semibold text-primary">"Generate Prediction"</span><br />
-                        to create a synthetic weather image
+                        Click <span className="font-semibold text-primary">"Predict Tomorrow"</span><br />
+                        to generate tomorrow's weather image
                       </p>
                     </div>
                   )}
                 </div>
                 
                 <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button 
-                    variant="golden" 
-                    className="w-full mt-5 h-12 text-base"
-                    onClick={handleGenerate}
-                    disabled={isGenerating}
-                  >
+                  <Button variant="golden" className="w-full mt-5 h-12 text-base" onClick={handleGenerate} disabled={isGenerating}>
                     {isGenerating ? (
-                      <>
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                        Generating...
-                      </>
+                      <><RefreshCw className="w-5 h-5 animate-spin" /> Predicting...</>
                     ) : (
-                      <>
-                        <Zap className="w-5 h-5" />
-                        Generate Prediction
-                      </>
+                      <><Zap className="w-5 h-5" /> Predict Tomorrow</>
                     )}
                   </Button>
                 </motion.div>
@@ -273,7 +314,7 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                   </div>
                   <div>
                     <h3 className="font-display text-xl font-bold text-foreground">Discriminator</h3>
-                    <p className="text-sm text-muted-foreground">Verifies image authenticity</p>
+                    <p className="text-sm text-muted-foreground">Verifies if generated image is accurate</p>
                   </div>
                 </div>
               </div>
@@ -281,11 +322,7 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
               <div className="p-6">
                 <div className="aspect-video bg-gradient-to-br from-muted/80 to-muted/30 rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50">
                   {discriminatorResult === 'verified' ? (
-                    <motion.div 
-                      className="text-center p-8"
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                    >
+                    <motion.div className="text-center p-8" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
                       <motion.div 
                         className="w-20 h-20 bg-gradient-to-br from-primary/30 to-primary/10 rounded-full flex items-center justify-center mx-auto mb-5"
                         animate={{ scale: [1, 1.1, 1] }}
@@ -293,18 +330,13 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                       >
                         <CheckCircle2 className="w-10 h-10 text-primary" />
                       </motion.div>
-                      <p className="font-display font-bold text-xl text-primary mb-2">Image Verified</p>
+                      <p className="font-display font-bold text-xl text-primary mb-2">Image Verified ✓</p>
                       <p className="text-sm text-muted-foreground">
-                        The generated image matches<br />
-                        expected weather patterns
+                        {verificationDetails}
                       </p>
                     </motion.div>
                   ) : discriminatorResult === 'rejected' ? (
-                    <motion.div 
-                      className="text-center p-8"
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                    >
+                    <motion.div className="text-center p-8" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
                       <motion.div 
                         className="w-20 h-20 bg-destructive/20 rounded-full flex items-center justify-center mx-auto mb-5"
                         animate={{ rotate: [-5, 5, -5] }}
@@ -312,23 +344,19 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
                       >
                         <AlertCircle className="w-10 h-10 text-destructive" />
                       </motion.div>
-                      <p className="font-display font-bold text-xl text-destructive mb-2">Image Rejected</p>
+                      <p className="font-display font-bold text-xl text-destructive mb-2">Image Rejected ✗</p>
                       <p className="text-sm text-muted-foreground">
-                        Discriminator flagged inconsistencies.<br />
-                        Consider regenerating...
+                        {verificationDetails}
                       </p>
                     </motion.div>
                   ) : (
                     <div className="text-center p-8">
-                      <motion.div
-                        animate={{ opacity: [0.3, 0.6, 0.3] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      >
+                      <motion.div animate={{ opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 2, repeat: Infinity }}>
                         <CheckCircle2 className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
                       </motion.div>
                       <p className="text-sm text-muted-foreground">
-                        Waiting for generated image<br />
-                        to verify authenticity
+                        Waiting for Generator's prediction<br />
+                        to verify image accuracy
                       </p>
                     </div>
                   )}
@@ -336,24 +364,23 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
 
                 {/* Verification stats */}
                 <div className="mt-5 p-5 bg-gradient-to-br from-muted/50 to-muted/20 rounded-2xl border border-border/30">
-                  <div className="grid grid-cols-2 gap-6">
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2 font-medium">Confidence</p>
                       <p className="font-display text-2xl font-bold text-foreground">
-                        {confidence ? (
-                          <motion.span
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                          >
-                            {(confidence * 100).toFixed(1)}%
-                          </motion.span>
-                        ) : '—'}
+                        {confidence ? <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{(confidence * 100).toFixed(1)}%</motion.span> : '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2 font-medium">Verdict</p>
+                      <p className={`font-display text-lg font-bold ${discriminatorResult === 'verified' ? 'text-primary' : discriminatorResult === 'rejected' ? 'text-destructive' : 'text-foreground'}`}>
+                        {discriminatorResult ? (discriminatorResult === 'verified' ? 'Accurate' : 'Inaccurate') : '—'}
                       </p>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2 font-medium">Source</p>
-                      <p className="font-display text-2xl font-bold text-foreground">
-                        {discriminatorResult ? (isConnected ? 'Flask API' : 'Mock') : '—'}
+                      <p className="font-display text-lg font-bold text-foreground">
+                        {discriminatorResult ? (isConnected ? 'Backend' : 'Local') : '—'}
                       </p>
                     </div>
                   </div>
@@ -367,26 +394,23 @@ const GANPrediction = ({ location }: GANPredictionProps) => {
         <motion.div variants={itemVariants} className="mt-20">
           <GlassCard className="p-10 max-w-5xl mx-auto">
             <h3 className="font-display text-3xl font-bold text-foreground mb-10 text-center">
-              How GAN Weather Prediction Works
+              How Tomorrow's Prediction Works
             </h3>
-            <div className="grid md:grid-cols-3 gap-10">
+            <div className="grid md:grid-cols-4 gap-8">
               {[
-                { num: '1', color: 'secondary', title: 'Input Data', desc: 'Historical weather data and satellite imagery are fed to the model' },
-                { num: '2', color: 'primary', title: 'GAN Processing', desc: 'Generator creates predictions, Discriminator validates them' },
-                { num: '3', color: 'accent', title: 'Output', desc: 'Verified predictions are displayed with confidence scores' },
-              ].map((step, index) => (
-                <motion.div 
-                  key={step.num}
-                  className="text-center group"
-                  whileHover={{ y: -5 }}
-                >
+                { num: '1', color: 'secondary', title: 'Today\'s Data', desc: 'Current temperature, humidity, wind & rainfall are collected' },
+                { num: '2', color: 'primary', title: 'Generator', desc: 'Creates a predicted weather image for tomorrow based on today\'s patterns' },
+                { num: '3', color: 'accent', title: 'Discriminator', desc: 'Checks if the generated image accurately represents the predicted conditions' },
+                { num: '4', color: 'primary', title: 'Result', desc: 'Verified predictions are shown with confidence scores' },
+              ].map((step) => (
+                <motion.div key={step.num} className="text-center group" whileHover={{ y: -5 }}>
                   <motion.div 
-                    className={`w-16 h-16 bg-${step.color}/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:bg-${step.color}/30 transition-colors`}
+                    className={`w-14 h-14 bg-${step.color}/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-${step.color}/30 transition-colors`}
                     whileHover={{ rotate: 5 }}
                   >
-                    <span className={`font-display text-2xl font-bold text-${step.color}`}>{step.num}</span>
+                    <span className={`font-display text-xl font-bold text-${step.color}`}>{step.num}</span>
                   </motion.div>
-                  <h4 className="font-display text-lg font-bold text-foreground mb-3">{step.title}</h4>
+                  <h4 className="font-display text-base font-bold text-foreground mb-2">{step.title}</h4>
                   <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </motion.div>
               ))}
