@@ -1,23 +1,26 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cloud, Leaf, Menu, X, Sparkles } from 'lucide-react';
+import { Cloud, Leaf, Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from './ui/button';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const navItems = [
-    { href: '#home', label: 'Home' },
-    { href: '#weather', label: 'Weather' },
-    { href: '#prediction', label: 'GAN Prediction' },
-    { href: '#about', label: 'About' },
+    { href: '/', label: 'Home' },
+    { href: '/weather', label: 'Weather' },
+    { href: '/gan-prediction', label: 'GAN Prediction' },
+    { href: '/crop-calendar', label: 'Crop Calendar' },
+    { href: '/pest-alerts', label: 'Pest Alerts' },
+    { href: '/crop-doctor', label: 'Crop Doctor' },
+    { href: '/market-prices', label: 'Market Prices' },
   ];
 
   return (
     <motion.header 
-      className="relative z-50"
+      className="fixed top-0 left-0 right-0 z-50"
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ type: "spring", stiffness: 100, damping: 20 }}
@@ -58,32 +61,35 @@ const Header = () => {
               </motion.div>
 
               {/* Desktop Navigation */}
-              <nav className="hidden md:flex items-center gap-1">
+              <nav className="hidden lg:flex items-center gap-1">
                 {navItems.map((item, index) => (
-                  <motion.a
+                  <motion.button
                     key={item.href}
-                    href={item.href}
-                    className="relative px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xl group"
+                    onClick={() => navigate(item.href)}
+                    className={`relative px-3 py-2 text-sm font-medium transition-colors rounded-xl ${
+                      location.pathname === item.href
+                        ? 'text-primary'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
                     whileHover={{ scale: 1.05 }}
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
+                    transition={{ delay: index * 0.05 }}
                   >
                     {item.label}
-                    <motion.span
-                      className="absolute bottom-1 left-4 right-4 h-0.5 bg-primary rounded-full origin-left"
-                      initial={{ scaleX: 0 }}
-                      whileHover={{ scaleX: 1 }}
-                      transition={{ duration: 0.2 }}
-                    />
-                  </motion.a>
+                    {location.pathname === item.href && (
+                      <motion.span
+                        className="absolute bottom-1 left-3 right-3 h-0.5 bg-primary rounded-full"
+                        layoutId="activeNav"
+                      />
+                    )}
+                  </motion.button>
                 ))}
               </nav>
 
-
               {/* Mobile Menu Toggle */}
               <motion.button
-                className="md:hidden p-2 rounded-xl hover:bg-muted transition-colors"
+                className="lg:hidden p-2 rounded-xl hover:bg-muted transition-colors"
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 whileTap={{ scale: 0.95 }}
               >
@@ -95,7 +101,7 @@ const Header = () => {
             <AnimatePresence>
               {isMenuOpen && (
                 <motion.nav
-                  className="md:hidden py-4 border-t border-border/50"
+                  className="lg:hidden py-4 border-t border-border/50"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
@@ -103,17 +109,20 @@ const Header = () => {
                 >
                   <div className="flex flex-col gap-1">
                     {navItems.map((item, index) => (
-                      <motion.a
+                      <motion.button
                         key={item.href}
-                        href={item.href}
-                        className="text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-4 py-3 rounded-xl transition-colors"
+                        onClick={() => { navigate(item.href); setIsMenuOpen(false); }}
+                        className={`text-left text-sm font-medium px-4 py-3 rounded-xl transition-colors ${
+                          location.pathname === item.href
+                            ? 'text-primary bg-primary/10'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                        }`}
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.05 }}
-                        onClick={() => setIsMenuOpen(false)}
                       >
                         {item.label}
-                      </motion.a>
+                      </motion.button>
                     ))}
                   </div>
                 </motion.nav>
