@@ -8,10 +8,7 @@ import ParticleField from './ParticleField';
 const HeroSection = () => {
   const navigate = useNavigate();
 
-  const scrollToWeather = () => {
-    const weatherSection = document.getElementById('weather');
-    weatherSection?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const goToWeather = () => navigate('/weather');
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -114,7 +111,7 @@ const HeroSection = () => {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              <Button variant="hero" size="xl" onClick={scrollToWeather} className="group relative overflow-hidden">
+              <Button variant="hero" size="xl" onClick={goToWeather} className="group relative overflow-hidden">
                 <span className="relative z-10 flex items-center gap-2">
                   <Zap className="w-5 h-5 transition-transform group-hover:rotate-12" />
                   Explore Weather
@@ -170,7 +167,7 @@ const HeroSection = () => {
           animate={{ y: [0, 10, 0] }}
           transition={{ duration: 2, repeat: Infinity }}
         >
-          <a href="#weather" className="flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group">
+          <button onClick={goToWeather} className="flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group">
             <span className="text-xs font-medium tracking-wider uppercase">Scroll to explore</span>
             <motion.div
               className="w-10 h-10 rounded-full border-2 border-current flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors"
@@ -178,7 +175,7 @@ const HeroSection = () => {
             >
               <ArrowDown className="w-5 h-5" />
             </motion.div>
-          </a>
+          </button>
         </motion.div>
       </motion.div>
     </section>
