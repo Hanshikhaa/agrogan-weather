@@ -13,7 +13,7 @@ import PythonBackend from "./pages/PythonBackend";
 import WeatherPage from "./pages/WeatherPage";
 import PestAlertsPage from "./pages/PestAlertsPage";
 import CropCalendarPage from "./pages/CropCalendarPage";
-import GANPredictionPage from "./pages/GANPredictionPage";
+
 import CropDoctorPage from "./pages/CropDoctorPage";
 import MarketPricePage from "./pages/MarketPricePage";
 
@@ -31,7 +31,7 @@ const App = () => (
             <Route path="/weather" element={<WeatherPage />} />
             <Route path="/pest-alerts" element={<PestAlertsPage />} />
             <Route path="/crop-calendar" element={<CropCalendarPage />} />
-            <Route path="/gan-prediction" element={<GANPredictionPage />} />
+            <Route path="/gan-prediction" element={<WeatherPage />} />
             <Route path="/crop-doctor" element={<CropDoctorPage />} />
             <Route path="/market-prices" element={<MarketPricePage />} />
             <Route path="/gan-documentation" element={<GANDocumentation />} />
