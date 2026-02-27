@@ -10,8 +10,7 @@ const Header = () => {
 
   const navItems = [
     { href: '/', label: 'Home' },
-    { href: '/weather', label: 'Weather' },
-    { href: '/gan-prediction', label: 'GAN Prediction' },
+    { href: '/weather', label: 'Weather & GAN' },
     { href: '/crop-calendar', label: 'Crop Calendar' },
     { href: '/pest-alerts', label: 'Pest Alerts' },
     { href: '/crop-doctor', label: 'Crop Doctor' },
