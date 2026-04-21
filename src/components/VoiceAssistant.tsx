@@ -81,14 +81,26 @@ const VoiceAssistant = ({ weather, locationName }: VoiceAssistantProps) => {
   };
 
   const playWithElevenLabs = async (text: string) => {
-    const { data, error } = await supabase.functions.invoke('text-to-speech', {
-      body: { text, language: 'tamil' },
-    });
+    // Use direct fetch since supabase.functions.invoke mishandles binary responses
+    const response = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/text-to-speech`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ text, language: 'tamil' }),
+      }
+    );
 
-    if (error) throw error;
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`TTS failed: ${response.status} ${errText}`);
+    }
 
-    // Edge function returns binary audio. supabase-js returns it as a Blob.
-    const blob = data instanceof Blob ? data : new Blob([data as ArrayBuffer], { type: 'audio/mpeg' });
+    const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     audioRef.current = audio;
